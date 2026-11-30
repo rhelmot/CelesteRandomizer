@@ -3110,7 +3110,7 @@ ASide:
       - To: "topleft"
         ReqOut:
           Dashes: two
-          Difficulty: perfect
+          Difficulty: master
         ReqIn:
           Dashes: zero
     - Room: "topleft"
@@ -3331,7 +3331,7 @@ ASide:
         Or:
         - Dashes: two
         - Dashes: one
-          Difficulty: perfect
+          Difficulty: master
       ReqIn:
         Dashes: two
         Difficulty: expert
@@ -4984,7 +4984,7 @@ BSide:
         Or:
         - Dashes: two
         - Dashes: one
-          Difficulty: perfect
+          Difficulty: master
     - Side: Down
       Idx: 0
       Kind: in
@@ -5169,7 +5169,7 @@ BSide:
           Difficulty: perfect
       ReqIn:
         Dashes: two
-        Difficulty: perfect  # ?? marlin what did you do
+        Difficulty: master  # ?? marlin what did you do
     Subrooms:
       - Room: "right"
         Holes:
@@ -5626,7 +5626,7 @@ CSide:
           Or:
             - Dashes: two
             - Dashes: one
-              Difficulty: perfect
+              Difficulty: master
     Subrooms:
       - Room: "out"
         Holes:

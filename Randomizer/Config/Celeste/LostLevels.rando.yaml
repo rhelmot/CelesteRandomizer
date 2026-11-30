@@ -1477,7 +1477,7 @@ ASide:
         ReqIn:
            Or:
            - Dashes: two
-             Difficulty: perfect
+             Difficulty: master
            - Dashes: one
              Difficulty: perfect  
   - Room: "f-08"

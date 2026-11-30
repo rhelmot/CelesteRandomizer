@@ -1951,7 +1951,7 @@ ASide:
         Or:
         - Dashes: one
         - Dashes: zero
-          Difficulty: perfect
+          Difficulty: master
     Tweaks: 
     - Name: "cameraOffsetTrigger"
       Update:
@@ -2567,7 +2567,7 @@ BSide:
       ReqIn:
         Or:
         - Dashes: one
-          Difficulty: perfect
+          Difficulty: master
         - Dashes: two
           Difficulty: normal
     Tweaks:

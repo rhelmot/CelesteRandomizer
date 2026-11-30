@@ -1550,7 +1550,7 @@ ASide:
            Or:
            - Dashes: one
            - Dashes: zero
-             Difficulty: perfect
+             Difficulty: master
     Tweaks:
     - ID: 4
       Name: "changeRespawnTrigger"

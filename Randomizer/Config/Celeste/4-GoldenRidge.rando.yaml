@@ -795,7 +795,7 @@ ASide:
         Or:
         - Dashes: two
         - Dashes: one
-          Difficulty: perfect
+          Difficulty: master
     Tweaks:
     - Name: "spawn"
       Update:
@@ -1734,7 +1734,7 @@ BSide:
         Or:
         - Dashes: one
         - Dashes: zero
-          Difficulty: perfect
+          Difficulty: master
       ReqIn:
         Or:
         - Dashes: two
