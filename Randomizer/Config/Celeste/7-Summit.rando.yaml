@@ -3631,6 +3631,11 @@ ASide:
     - Side: Down
       Idx: 0
       Kind: out
+      ReqOut:
+        Or:
+        - Dashes: two
+        - Dashes: one
+          Difficulty: expert
     - Side: Left
       Idx: 0
       Kind: none
@@ -3751,6 +3756,9 @@ ASide:
     - Side: Down
       Idx: 0
       Kind: out
+      ReqOut:
+        Dashes: two # potential softlock fix
+        difficulty: expert
     - Side: Down
       Idx: 1
       Kind: none
@@ -5321,6 +5329,12 @@ BSide:
     - Side: Down
       Idx: 0
       Kind: out  # TODO: this can be inout if we can figure out how to make cameraOffsetTriggers persist through death
+      ReqOut: 
+        Or:
+        - Dashes: two
+          Difficulty: hard
+        - Dashes: one
+          Difficulty: expert
     InternalEdges:
     - Split: BottomToTop
       ReqIn:
@@ -5384,6 +5398,9 @@ BSide:
     - Side: Down
       Idx: 0
       Kind: out
+      ReqOut:
+        Dashes: two # default room softlock fix
+        Difficulty: master 
     - Side: Down
       Idx: 1
       Kind: none
