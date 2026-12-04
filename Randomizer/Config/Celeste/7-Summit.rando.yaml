@@ -3110,7 +3110,7 @@ ASide:
       - To: "topleft"
         ReqOut:
           Dashes: two
-          Difficulty: perfect
+          Difficulty: master
         ReqIn:
           Dashes: zero
     - Room: "topleft"
@@ -3331,7 +3331,7 @@ ASide:
         Or:
         - Dashes: two
         - Dashes: one
-          Difficulty: perfect
+          Difficulty: master
       ReqIn:
         Dashes: two
         Difficulty: expert
@@ -3631,6 +3631,11 @@ ASide:
     - Side: Down
       Idx: 0
       Kind: out
+      ReqOut:
+        Or:
+        - Dashes: two
+        - Dashes: one
+          Difficulty: expert
     - Side: Left
       Idx: 0
       Kind: none
@@ -3751,6 +3756,9 @@ ASide:
     - Side: Down
       Idx: 0
       Kind: out
+      ReqOut:
+        Dashes: two # potential softlock fix
+        difficulty: expert
     - Side: Down
       Idx: 1
       Kind: none
@@ -4976,7 +4984,7 @@ BSide:
         Or:
         - Dashes: two
         - Dashes: one
-          Difficulty: perfect
+          Difficulty: master
     - Side: Down
       Idx: 0
       Kind: in
@@ -5161,7 +5169,7 @@ BSide:
           Difficulty: perfect
       ReqIn:
         Dashes: two
-        Difficulty: perfect  # ?? marlin what did you do
+        Difficulty: master  # ?? marlin what did you do
     Subrooms:
       - Room: "right"
         Holes:
@@ -5321,6 +5329,12 @@ BSide:
     - Side: Down
       Idx: 0
       Kind: out  # TODO: this can be inout if we can figure out how to make cameraOffsetTriggers persist through death
+      ReqOut: 
+        Or:
+        - Dashes: two
+          Difficulty: hard
+        - Dashes: one
+          Difficulty: expert
     InternalEdges:
     - Split: BottomToTop
       ReqIn:
@@ -5384,6 +5398,9 @@ BSide:
     - Side: Down
       Idx: 0
       Kind: out
+      ReqOut:
+        Dashes: two # default room softlock fix
+        Difficulty: master 
     - Side: Down
       Idx: 1
       Kind: none
@@ -5609,7 +5626,7 @@ CSide:
           Or:
             - Dashes: two
             - Dashes: one
-              Difficulty: perfect
+              Difficulty: master
     Subrooms:
       - Room: "out"
         Holes:

@@ -1734,7 +1734,7 @@ ASide:
         Dashes: zero
       ReqIn:
         Dashes: two
-        Difficulty: perfect
+        Difficulty: master
   - Room: "space"
     ReqEnd:
       Difficulty: easy
@@ -2506,7 +2506,7 @@ BSide:
       ReqOut:
         Or:
         - Dashes: zero
-          Difficulty: perfect
+          Difficulty: master
         - Dashes: one
           Difficulty: hard
         - Dashes: two

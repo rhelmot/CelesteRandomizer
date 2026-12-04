@@ -717,7 +717,7 @@ ASide:
           - Dashes: one
             Difficulty: easy
           - Dashes: zero
-            Difficulty: perfect
+            Difficulty: master
     - Side: Up
       Idx: 1
       Kind: in              # tweak crumble block for inout?
@@ -781,7 +781,7 @@ ASide:
         - Dashes: one
           Difficulty: easy
         - Dashes: zero
-          Difficulty: perfect
+          Difficulty: master
   - Room: "10zb"
     Holes:
     - Side: Right
@@ -1002,7 +1002,7 @@ ASide:
         - Dashes: one
           Difficulty: easy
         - Dashes: zero
-          Difficulty: perfect
+          Difficulty: master
   - Room: "12a"
     Holes:
     - Side: Up

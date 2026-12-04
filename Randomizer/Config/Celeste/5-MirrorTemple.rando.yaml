@@ -1550,7 +1550,7 @@ ASide:
            Or:
            - Dashes: one
            - Dashes: zero
-             Difficulty: perfect
+             Difficulty: master
     Tweaks:
     - ID: 4
       Name: "changeRespawnTrigger"
@@ -2880,6 +2880,12 @@ BSide:
     - Side: Down
       Idx: 1
       Kind: out
+      ReqIn: 
+        Or:
+        - Dashes: two
+          Difficulty: hard
+        - Dashes: one
+          Difficulty: expert
     Subrooms:
     - Room: "left"
       Holes:
@@ -3167,6 +3173,11 @@ BSide:
     - Side: Left
       Idx: 0
       Kind: out
+      ReqOut:
+        Or:
+        - Dashes: one
+        - Dashes: zero
+          Difficulty: expert
     Tweaks:
     - Name: "invisibleBarrier"
       ID: 455

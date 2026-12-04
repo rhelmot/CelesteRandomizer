@@ -1951,7 +1951,7 @@ ASide:
         Or:
         - Dashes: one
         - Dashes: zero
-          Difficulty: perfect
+          Difficulty: master
     Tweaks: 
     - Name: "cameraOffsetTrigger"
       Update:
@@ -2515,12 +2515,12 @@ BSide:
       Kind: inout
       ReqOut:
         Dashes: one
-      ReqIn:
-        Dashes: two
-        Difficulty: perfect
     - Side: Down
       Idx: 0
       Kind: inout
+      ReqOut:
+        Dashes: two
+        Difficulty: perfect
     Tweaks:
     - Name: "randomizer/ActivateSwitches"
       Update:
@@ -2567,7 +2567,7 @@ BSide:
       ReqIn:
         Or:
         - Dashes: one
-          Difficulty: perfect
+          Difficulty: master
         - Dashes: two
           Difficulty: normal
     Tweaks:
