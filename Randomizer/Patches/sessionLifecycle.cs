@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using Monocle;
@@ -174,7 +175,8 @@ namespace Celeste.Mod.Randomizer {
 
             this.genTask = Task.Run(() => {
                 try {
-                    return RandoLogic.GenerateMap(newSettings);
+                    var src = new CancellationTokenSource();
+                    return RandoLogic.GenerateMap(newSettings, src.Token).Item1;
                 } catch (GenerationError e) {
                     LevelEnter.ErrorMessage = e.Message ?? "Failed to generate area";
                     LevelEnter.Go(new Session(new AreaKey(1).SetSID("")), false);
@@ -191,8 +193,8 @@ namespace Celeste.Mod.Randomizer {
         private void MainThreadHook(On.Celeste.AutoSplitterInfo.orig_Update orig, AutoSplitterInfo self) {
             orig(self);
 
-            if (MapBuilder?.Check() == true) {
-                MapBuilder?.Dispose();
+            var oldBuilder = MapBuilder;
+            if (oldBuilder?.Check() == true && object.ReferenceEquals(MapBuilder, oldBuilder)) {
                 MapBuilder = null;
             }
 

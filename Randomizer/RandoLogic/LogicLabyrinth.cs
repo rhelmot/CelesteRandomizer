@@ -34,6 +34,7 @@ namespace Celeste.Mod.Randomizer {
             }
 
             while (this.PossibleContinuations.Count != 0) {
+                cancel.ThrowIfCancellationRequested();
                 //Logger.Log("DEBUG", $"status: rooms={this.Map.Count} queue={this.PossibleContinuations.Count}");
                 int idx = this.Random.Next(this.PossibleContinuations.Count);
                 var startEdge = this.PossibleContinuations[idx];
@@ -79,6 +80,7 @@ namespace Celeste.Mod.Randomizer {
             }
 
             while (this.PossibleContinuations.Count != 0) {
+                cancel.ThrowIfCancellationRequested();
                 //Logger.Log("DEBUG", $"Pruning - {this.PossibleContinuations.Count} remaining");
                 var startEdge = this.PossibleContinuations.Last();
                 this.PossibleContinuations.RemoveAt(this.PossibleContinuations.Count - 1);
@@ -140,6 +142,7 @@ namespace Celeste.Mod.Randomizer {
             }
 
             for (var gem = LinkedCollectable.Gem1 + this.StartingGemCount; gem <= LinkedCollectable.Gem6; gem++) {
+                cancel.ThrowIfCancellationRequested();
                 //Logger.Log("DEBUG", $"Placing {gem}");
                 var collection = this.PriorityCollectables.Count != 0 ? this.PriorityCollectables : this.PossibleCollectables;
                 if (collection.Count == 0) {  // just in case
@@ -174,6 +177,7 @@ namespace Celeste.Mod.Randomizer {
             var defaultBerry = this.Settings.HasLives ? LinkedCollectable.LifeBerry : LinkedCollectable.Strawberry;
 
             while (this.Settings.Strawberries != StrawberryDensity.None && this.PriorityCollectables.Count != 0) {
+                cancel.ThrowIfCancellationRequested();
                 //Logger.Log("DEBUG", $"Pruning priority collectables - {this.PriorityCollectables.Count} remaining");
                 var spot = this.PriorityCollectables.Last().Item1;
                 var autoBubble = this.PriorityCollectables.Last().Item2;
@@ -196,6 +200,7 @@ namespace Celeste.Mod.Randomizer {
             }
             this.PossibleCollectables.Shuffle(this.Random);
             while (this.PossibleCollectables.Count > targetCount) {
+                cancel.ThrowIfCancellationRequested();
                 //Logger.Log("DEBUG", $"Pruning collectables - {this.PossibleContinuations.Count - targetCount} remaining");
                 var spot = this.PossibleCollectables.Last().Item1;
                 var autoBubble = this.PossibleCollectables.Last().Item2;

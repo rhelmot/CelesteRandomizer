@@ -10,6 +10,7 @@ namespace Celeste.Mod.Randomizer {
             private int FrontCount = 0;
             private int BackCount = 0;
             private List<Receipt> Receipts = new List<Receipt>();
+            public int Ease = 0;
 
             public RandoTask(RandoLogic logic) {
                 this.Logic = logic;

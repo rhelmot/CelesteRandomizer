@@ -17,15 +17,19 @@ namespace Celeste.Mod.Randomizer {
         private static readonly float[] PathwayMaxRoom = { 6, 15, 10000, 10000, 10000 };
         private static readonly int[] MaxBacktracks = { 100, 200, 500, 1000 };
 
+        public int Ease => this.CompletedTasks.Select(t => t.Ease).Sum();
+
         private void GeneratePathway() {
             this.Tasks.AddToFront(new TaskPathwayStart(this));
             int backtracks = 0;
 
             while (this.Tasks.Count != 0) {
+                cancel.ThrowIfCancellationRequested();
                 var nextTask = this.Tasks.RemoveFromFront();
                 nextTask.Reset();
 
                 while (!nextTask.Next()) {
+                    cancel.ThrowIfCancellationRequested();
                     backtracks++;
                     if (backtracks > MaxBacktracks[(int)this.Settings.Length]) {
                         throw new RetryException();
@@ -128,45 +132,53 @@ namespace Celeste.Mod.Randomizer {
 
                 // stochastic difficulty control
                 var picked = available[this.Logic.Random.Next(available.Count)];
-                var caps2 = caps.Copy();
+                this.Ease = 0;
                 for (int i = 0; ; i++, picked = available[this.Logic.Random.Next(available.Count)]) {
                     // bias against picking left-facing holes on easier difficulties
                     if (picked.Static.HoleTarget != null && picked.Static.HoleTarget.Side == ScreenDirection.Left && this.Logic.Random.Next(4) == 0 && this.Logic.Settings.Difficulty < Difficulty.Master) {
                         continue;
                     }
 
-                    if (this.Logic.Settings.DifficultyEagerness == DifficultyEagerness.None || this.Logic.Settings.Difficulty == Difficulty.Easy) {
-                        break;
-                    }
                     if (i >= 4) {
                         return false;
                     }
 
-                    // pick a lower difficulty level - if we have a higher eagerness it should be more likely we pick a difficulty closer to the current one
-                    // to facilitate this we pick a [0,1] sample which biases toward zero as eagerness increases
-                    var sample = this.Logic.Random.NextDouble();
-                    switch (this.Logic.Settings.DifficultyEagerness) {
-                        case DifficultyEagerness.Medium:
-                            sample = Math.Pow(sample, 4);
+                    var caps2 = caps.Copy();
+                    while (caps2.PlayerSkill >= Difficulty.Easy) {
+                        caps2.PlayerSkill -= 1;
+                        if (!LinkedNodeSet.Closure(this.Node, caps2, null, true).UnlinkedEdges().Contains(picked)) {
+                            // if the target edge is NOT present in the closure with the lower difficulty,
+                            // adding one gets the first difficulty which includes this edge
+                            caps2.PlayerSkill += 1;
                             break;
-                        case DifficultyEagerness.High:
-                            sample = Math.Pow(sample, 8);
-                            break;
+                        }
                     }
 
-                    // the off-by-ones here are devious. we want to select a number of steps down which will always step at least once and may step down to one step below easy.
-                    sample *= (int)this.Logic.Settings.Difficulty + 1;
-                    //Logger.Log("DEBUG", $"Permissiveness sample: {(int) sample} / {(int) this.Logic.Settings.Difficulty}");
-                    caps2.PlayerSkill = this.Logic.Settings.Difficulty - ((int)sample + 1);
-                    if (caps2.PlayerSkill < 0) {
+                    this.Ease = caps.PlayerSkill - caps2.PlayerSkill;
+                    if (this.Ease == 0) {
+                        // shortcut... if it's the max difficulty we obviously want it
+                        break;
+                    }
+                    if (this.Logic.Settings.DifficultyEagerness == DifficultyEagerness.None) {
                         break;
                     }
 
-                    // if the target edge is NOT present in the closure with the lower difficulty, it is hard enough. otherwise, it is too easy.
-                    if (!LinkedNodeSet.Closure(this.Node, caps2, null, true).UnlinkedEdges().Contains(picked)) {
-                        break;
+                    var eagerInt = this.Logic.Settings.DifficultyEagerness - DifficultyEagerness.Last;
+
+                    // one step down on high eagerness = 1/2 chance of rejection
+                    // two steps down on high eagerness = 2/3 chance of rejection
+                    // one step down on medium eagerness = 1/3 chance of rejection
+                    // two steps down on medium eagerness = 2/4 chance of rejection
+                    // one step down on low eagerness = 1/4 chance of rejection
+                    // one step down on low eagerness = 2/5 chance of rejection
+                    var probability = (float)this.Ease / (this.Ease + eagerInt);
+
+                    if (this.Logic.Random.NextDouble() < probability) {
+                        //Logger.Log("DEBUG", "...rejecting edge, too easy");
+                        continue;
                     }
-                    //Logger.Log("DEBUG", "...rejecting edge, too easy");
+
+                    break;
                 }
 
                 var state = new FlagSet(this.State);
@@ -373,9 +385,11 @@ namespace Celeste.Mod.Randomizer {
                 if (this.Req is FlagRequirement fr) {
                     var curval = this.State.TryGetValue(fr.Flag, out var x) ? x : FlagState.Unset;
                     if (fr.Set && (curval == FlagState.Both || curval == FlagState.Set || curval == FlagState.UnsetToSet)) {
+                        this.Ease = 1;
                         return true;
                     }
                     if (!fr.Set && (curval == FlagState.Both || curval == FlagState.Unset || curval == FlagState.SetToUnset)) {
+                        this.Ease = 1;
                         return true;
                     }
                 }
@@ -393,6 +407,7 @@ namespace Celeste.Mod.Randomizer {
                                         continue;
                                     }
                                     this.AddReceipt(PlaceCollectableReceipt.Do(spot.Node, spot.Static, LinkedCollectable.Key, false, keyReq.KeyholeID, this.OriginalNode.Room));
+                                    this.Ease = 1;
                                     return true;
                                 }
 
@@ -408,6 +423,7 @@ namespace Celeste.Mod.Randomizer {
                                         continue;
                                     }
                                     this.AddReceipt(PlaceCollectableReceipt.Do(spot.Node, spot.Static, LinkedCollectable.Key, true, keyReq.KeyholeID, this.OriginalNode.Room));
+                                    this.Ease = 1;
                                     return true;
                                 }
 
@@ -433,6 +449,7 @@ namespace Celeste.Mod.Randomizer {
                                                 var cols = n.Collectables.Where(c => !c.MustFly).ToList();
                                                 cols.Shuffle(this.Logic.Random);
                                                 this.AddReceipt(PlaceCollectableReceipt.Do(receipt.NewRoom.Nodes[n.Name], cols[this.Logic.Random.Next(cols.Count)], LinkedCollectable.Key, false, keyReq.KeyholeID, this.OriginalNode.Room));
+                                                this.Ease = 1;
                                                 return true;
                                             }
                                         }
@@ -459,6 +476,7 @@ namespace Celeste.Mod.Randomizer {
                                             var receipt = ConnectAndMapReceipt.Do(this.Logic, startEdge, edge, true);
                                             if (receipt != null) {
                                                 this.AddReceipt(receipt);
+                                                this.Ease = 2;
                                                 // TODO: check for reverse traversability back to orig node
                                                 return true;
                                             }
@@ -486,6 +504,7 @@ namespace Celeste.Mod.Randomizer {
 
                         this.AddReceipt(mapped);
                         this.AddNextTask(new TaskPathwaySatisfyRequirement(this.Logic, mapped.EntryNode, this.Req, this.State, this.OriginalNode, true, this.Tries));
+                        this.Ease = 2;  // idk I don't have time for this
                         return true;
                     }
                 }

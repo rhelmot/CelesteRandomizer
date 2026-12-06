@@ -64,7 +64,7 @@ namespace Celeste.Mod.Randomizer {
             };
             void updateHashText() {
                 hashtext.Title = "v" + RandoModule.Instance.VersionString;
-                if (Settings.SeedType == SeedType.Custom) {
+                if (Settings.SeedType != SeedType.Random) {
                     hashtext.Title += " #" + Settings.Hash.ToString();
                 }
             }
@@ -90,7 +90,7 @@ namespace Celeste.Mod.Randomizer {
                 return Dialog.Clean("MODOPTIONS_RANDOMIZER_SEEDTYPE_" + Enum.GetNames(typeof(SeedType))[i].ToUpperInvariant());
             }, 0, (int)SeedType.Last - 1, (int)Settings.SeedType).Change((i) => {
                 Settings.SeedType = (SeedType)i;
-                seedbutton.Visible = Settings.SeedType == SeedType.Custom;
+                seedbutton.Visible = Settings.SeedType != SeedType.Random;
                 // just in case...
                 seedbutton.Label = Dialog.Clean("MODOPTIONS_RANDOMIZER_SEED") + ": " + Settings.Seed;
                 updateHashText();
@@ -253,7 +253,7 @@ namespace Celeste.Mod.Randomizer {
                     i++;
                 }
                 endlesslivespicker.Visible &= Settings.Algorithm == LogicType.Endless;
-                seedbutton.Visible &= Settings.SeedType == SeedType.Custom;
+                seedbutton.Visible &= Settings.SeedType != SeedType.Random;
 
                 foreach (var kv in rulestoggles) {
                     //kv.Value.Visible &= kv.Key == "" || RandoModule.Instance.MetaConfig.RulesetsDict[kv.Key].Algorithm == this.Settings.Algorithm;
@@ -308,34 +308,63 @@ namespace Celeste.Mod.Randomizer {
                     menu.DisableMovement = false;
                 }
 
-                if (RandoModule.MapBuilder == null) {
-                    errortext.FadeVisible = false;
-                    startbutton.Label = Dialog.Clean("MODOPTIONS_RANDOMIZER_CANCEL");
-                    hashtext.Title += " " + Dialog.Clean("MODOPTIONS_RANDOMIZER_GENERATING");
-                    menu.DisableMovement = true;
-
-                    RandoModule.MapBuilder = new Builder();
-                    RandoModule.MapBuilder.OnError = (Exception e) => {
-                        if (e is GenerationError ge) {
-                            errortext.Title = ge.Message;
-                            errortext.FadeVisible = true;
-                            reenableMenu();
-                        } else {
-                            errortext.Title = "Encountered an error - Check log.txt for details";
-                            Logger.LogDetailed(e, "randomizer");
-                            errortext.FadeVisible = true;
-                            reenableMenu();
-                        }
-                    };
-                    RandoModule.MapBuilder.OnSuccess = (AreaKey newArea) => {
-                        this.Entering = true;
-                        RandoModule.LaunchIntoRandoArea(newArea);
-                    };
-                    RandoModule.MapBuilder.Go(Settings);
-                } else {
+                if (RandoModule.MapBuilder != null) {
                     RandoModule.MapBuilder.Abort();
-                    reenableMenu();
+                    return;
                 }
+
+                errortext.FadeVisible = false;
+                startbutton.Label = Dialog.Clean("MODOPTIONS_RANDOMIZER_CANCEL");
+                hashtext.Title += " " + Dialog.Clean("MODOPTIONS_RANDOMIZER_GENERATING");
+                menu.DisableMovement = true;
+
+                RandoModule.MapBuilder = new Builder();
+                RandoModule.MapBuilder.OnError = (Exception e) => {
+                    if (e is GenerationError ge) {
+                        errortext.Title = ge.Message;
+                        errortext.FadeVisible = true;
+                        reenableMenu();
+                    } else {
+                        errortext.Title = "Encountered an error - Check log.txt for details";
+                        Logger.LogDetailed(e, "randomizer");
+                        errortext.FadeVisible = true;
+                        reenableMenu();
+                    }
+                };
+                var bestScore = double.NegativeInfinity;
+                string bestSeed = null;
+                RandoModule.MapBuilder.OnSuccess = (AreaKey newArea) => {
+                    if (Settings.SeedType == SeedType.Search) {
+                        var score = -RandoModule.MapBuilder.Ease;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestSeed = Settings.Seed;
+                            updateHashText();
+                            hashtext.Title += " best score is " + bestScore.ToString();
+                        }
+                        var newBuilder = new Builder {
+                            OnError = RandoModule.MapBuilder.OnError,
+                            OnSuccess = RandoModule.MapBuilder.OnSuccess,
+                            OnAbort = RandoModule.MapBuilder.OnAbort,
+                        };
+                        Settings.Seed = RandoSettings.RandomSeed();
+                        seedbutton.Label = Dialog.Clean("MODOPTIONS_RANDOMIZER_SEED") + ": " + Settings.Seed;
+                        RandoModule.MapBuilder = newBuilder;
+                        RandoModule.MapBuilder.Go(Settings);
+                        return;
+                    }
+                    this.Entering = true;
+                    RandoModule.LaunchIntoRandoArea(newArea);
+                };
+                RandoModule.MapBuilder.OnAbort = () => {
+                    if (bestSeed != null) {
+                        Settings.Seed = bestSeed;
+                        seedbutton.Label = Dialog.Clean("MODOPTIONS_RANDOMIZER_SEED") + ": " + Settings.Seed;
+                        updateHashText();
+                    }
+                    reenableMenu();
+                };
+                RandoModule.MapBuilder.Go(Settings);
             });
 
             menu.Add(startbutton);

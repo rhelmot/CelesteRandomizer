@@ -218,3 +218,8 @@ Rulesets:
     Lights: On
     Strawberries: High
     Lives: 5
+  - Name: L
+    LongName: "Hardlist (L)"
+    Algorithm: Pathway
+    Difficulty: Master
+    DifficultyEagerness: Medium

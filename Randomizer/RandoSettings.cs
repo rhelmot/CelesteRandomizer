@@ -7,7 +7,8 @@ namespace Celeste.Mod.Randomizer {
     public enum SeedType {
         Random,
         Custom,
-        Last
+        Last,
+        Search
     }
 
     public enum LogicType {
@@ -118,18 +119,23 @@ namespace Celeste.Mod.Randomizer {
             this.IncludedMaps.RemoveWhere(a => a.ID == -1);
         }
 
+        public static string RandomSeed() {
+            var result = "";
+            var ra = new Random();
+            for (int i = 0; i < 6; i++) {
+                var val = ra.Next(36);
+                if (val < 10) {
+                    result += ((char)('0' + val)).ToString();
+                } else {
+                    result += ((char)('a' + val - 10)).ToString();
+                }
+            }
+            return result;
+        }
+
         public void Enforce() {
             if (this.SeedType == SeedType.Random) {
-                this.Seed = "";
-                var ra = new Random();
-                for (int i = 0; i < 6; i++) {
-                    var val = ra.Next(36);
-                    if (val < 10) {
-                        this.Seed += ((char)('0' + val)).ToString();
-                    } else {
-                        this.Seed += ((char)('a' + val - 10)).ToString();
-                    }
-                }
+                this.Seed = RandomSeed();
             }
 
             var r = this.Ruleset;

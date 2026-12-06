@@ -36,6 +36,8 @@ namespace Celeste.Mod.Randomizer {
         /// </summary>
         public Action OnAbort { get; set; }
 
+        public int Ease { get; set; }
+
         /// <summary>
         /// The status of the worker. For thread safety, threadLock is required when setting.
         /// </summary>
@@ -56,6 +58,7 @@ namespace Celeste.Mod.Randomizer {
         private object threadLock = new object();
 
         private Thread worker = null;
+        private CancellationTokenSource tokenSource = null;
         private RandoSettings settings;
         private volatile BuilderStatus _status = BuilderStatus.NotStarted;
         private volatile Exception exception = null;
@@ -72,6 +75,7 @@ namespace Celeste.Mod.Randomizer {
                 Status = BuilderStatus.WaitingForThread;
             }
             this.settings = settings;
+            tokenSource = new CancellationTokenSource();
             worker = new Thread(BackgroundThreadMain) { IsBackground = true };
             worker.Start();
         }
@@ -81,9 +85,7 @@ namespace Celeste.Mod.Randomizer {
         /// </summary>
         public void Abort() {
             lock (threadLock) {
-                if (Status == BuilderStatus.Disposed) return;
-                worker?.Abort();
-                Status = BuilderStatus.Disposed;
+                tokenSource?.Cancel();
             }
         }
 
@@ -108,10 +110,9 @@ namespace Celeste.Mod.Randomizer {
                         OnAbort?.Invoke();
                         break;
                     default:
-                        Logger.Log(LogLevel.Error, "Randomizer", $"Randomizer builder encountered a mysetry status: '{status}'");
+                        Logger.Log(LogLevel.Error, "Randomizer", $"Randomizer builder encountered a mystery status: '{status}'");
                         break;
                 }
-                Dispose();
                 return true;
             }
         }
@@ -121,8 +122,9 @@ namespace Celeste.Mod.Randomizer {
         /// </summary>
         public void Dispose() {
             lock (threadLock) {
-                if (Status == BuilderStatus.Disposed) return;
+                // for safety's sake...
                 worker?.Abort();
+                worker = null;
                 Status = BuilderStatus.Disposed;
             }
         }
@@ -131,29 +133,34 @@ namespace Celeste.Mod.Randomizer {
         /// Main function for the worker thread. Performs the map build.
         /// </summary>
         private void BackgroundThreadMain() {
-            Status = BuilderStatus.Running;
-            settings.Enforce();
-            AreaKey newArea;
             try {
-                newArea = RandoLogic.GenerateMap(settings);
-            } catch (ThreadAbortException) {
+                Status = BuilderStatus.Running;
+                settings.Enforce();
+                Tuple<AreaKey, int> newArea;
+                try {
+                    newArea = RandoLogic.GenerateMap(settings, tokenSource.Token);
+                } catch (OperationCanceledException) {
+                    lock (threadLock) {
+                        Status = BuilderStatus.Abort;
+                    }
+                    return;
+                } catch (Exception e) {
+                    lock (threadLock) {
+                        exception = e;
+                        Status = BuilderStatus.Error;
+                    }
+                    return;
+                }
                 lock (threadLock) {
-                    Status = BuilderStatus.Abort;
+                    generatedArea = newArea.Item1;
+                    Ease = newArea.Item2;
+                    Status = BuilderStatus.Success;
+                }
+            } finally {
+                lock (threadLock) {
+                    tokenSource = null;
                     worker = null;
                 }
-                return;
-            } catch (Exception e) {
-                lock (threadLock) {
-                    exception = e;
-                    Status = BuilderStatus.Error;
-                    worker = null;
-                }
-                return;
-            }
-            lock (threadLock) {
-                generatedArea = newArea;
-                Status = BuilderStatus.Success;
-                worker = null;
             }
         }
     }

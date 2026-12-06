@@ -21,7 +21,7 @@ namespace Celeste.Mod.Randomizer {
     }
 
     public partial class RandoLogic {
-        public static AreaKey GenerateMap(RandoSettings settings) {
+        public static Tuple<AreaKey, int> GenerateMap(RandoSettings settings, CancellationToken cancel) {
             StringWriter builder = new StringWriter();
             builder.Write("Generating map with settings:\n");
             YamlHelper.Serializer.Serialize(builder, settings);
@@ -75,6 +75,7 @@ namespace Celeste.Mod.Randomizer {
             RandoModule.AreaHandoff = newArea;
             while (RandoModule.AreaHandoff != null) {
                 Thread.Sleep(10);
+                cancel.ThrowIfCancellationRequested();
             }
 
             // invalidate the MapEditor area key cache, as it will erroniously see a cache hit
@@ -83,11 +84,13 @@ namespace Celeste.Mod.Randomizer {
             var key = new AreaKey(newArea.ID);
 
             int tryNum = 0;
+            int ease = 0;
             while (true) {
                 try {
-                    var r = new RandoLogic(settings, key, tryNum);
+                    var r = new RandoLogic(settings, key, tryNum, cancel);
 
                     newArea.Mode[0].MapData = r.MakeMap();
+                    cancel.ThrowIfCancellationRequested();
                     newArea.Wipe = r.PickWipe();
                     newArea.CompleteScreenName = r.PickCompleteScreen();
                     newArea.CassetteSong = r.PickCassetteAudio();
@@ -103,6 +106,7 @@ namespace Celeste.Mod.Randomizer {
                         newArea.ColorGrade = r.PickColorGrade();
                     }
                     r.RandomizeDialog();
+                    ease = r.Ease;
                     break;
                 } catch (RetryException) {
                     tryNum++;
@@ -115,9 +119,10 @@ namespace Celeste.Mod.Randomizer {
 
             Logger.Log("randomizer", $"new area {newArea.SID}");
 
-            return key;
+            return Tuple.Create(key, ease);
         }
 
+        private CancellationToken cancel;
         private Random Random;
         private List<StaticRoom> RemainingRooms = new List<StaticRoom>();
         private AreaKey Key;
@@ -151,7 +156,8 @@ namespace Celeste.Mod.Randomizer {
             });
         }
 
-        private RandoLogic(RandoSettings settings, AreaKey key, int tryNum) {
+        private RandoLogic(RandoSettings settings, AreaKey key, int tryNum, CancellationToken cancel) {
+            this.cancel = cancel;
             this.Random = new Random((int)settings.IntSeed);
             for (int i = 0; i < settings.EndlessLevel; i++) {
                 this.Random = new Random(this.Random.Next());
