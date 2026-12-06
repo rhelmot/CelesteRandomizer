@@ -8,7 +8,7 @@ namespace Celeste.Mod.Randomizer {
         Random,
         Custom,
         Last,
-        Search
+        Search,
     }
 
     public enum LogicType {

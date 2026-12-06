@@ -1,5 +1,5 @@
 ﻿- Name: Randomizer
-  Version: 0.8.8
+  Version: 0.8.9
   DLL: Randomizer.dll
   Dependencies:
     - Name: Everest

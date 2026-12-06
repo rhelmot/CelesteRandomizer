@@ -221,5 +221,6 @@ Rulesets:
   - Name: L
     LongName: "Hardlist (L)"
     Algorithm: Pathway
+    Length: Medium
     Difficulty: Master
     DifficultyEagerness: Medium
