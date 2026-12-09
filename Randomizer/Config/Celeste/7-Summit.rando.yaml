@@ -5614,6 +5614,9 @@ CSide:
         Add: true
         X: 688
         Y: 24
+    - Name: "badelineBoost"
+      Update:
+        Remove: true
   - Room: "02"
     Holes:
       - Side: Down
