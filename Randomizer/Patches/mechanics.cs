@@ -383,6 +383,12 @@ namespace Celeste.Mod.Randomizer {
 
                     level.CameraOffset = new Vector2(48f, 32f) * next.CameraOffset;
                     player.CameraAnchorLerp = Vector2.Zero;
+
+                    // Players transition to the next room with Badeline Boost, but there's no jumpthru or invisible barrier for landing so softlock happenes (how?)
+                    // so forcefully cancel it to avoid softlock (come on)
+                    if (player.StateMachine.State == Player.StIntroJump) {
+                        player.StopSummitLaunch();
+                    }
                 }
             }
         }
